@@ -7,21 +7,21 @@ Tài liệu kiến trúc tổng thể của hệ sinh thái Plexo (cập nhật 
 | Repository | Loại | Trách nhiệm | Route |
 |---|---|---|---|
 | `Plexo` | Tài liệu / DevOps | Tài liệu chung, docker-compose hạ tầng (`infrastructure/`) và deploy (`service/`) | — |
-| `Admin_Service` | BE (Go) | Nguồn sự thật duy nhất về User; đăng ký / đăng nhập / đăng xuất / verify; danh sách ứng dụng mở rộng | `api.plexo.thanhldt.site/admin/v1` |
-| `Caro_Game_Service` | BE (Go) | Game Caro: tham chiếu User, engine trận đấu, bot, hàng chờ / phòng, WebSocket, lịch sử, thống kê | `api.plexo.thanhldt.site/caro-game/v1` |
-| `Notification_Service` | BE (Go) | Thông báo (chưa có nghiệp vụ) | `api.plexo.thanhldt.site/notification/v1` |
+| `Admin_Service` | BE (Go) | Nguồn sự thật duy nhất về User; đăng ký / đăng nhập / đăng xuất / verify; danh sách ứng dụng mở rộng | `api-plexo.thanhldt.site/admin/v1` |
+| `Caro_Game_Service` | BE (Go) | Game Caro: tham chiếu User, engine trận đấu, bot, hàng chờ / phòng, WebSocket, lịch sử, thống kê | `api-plexo.thanhldt.site/caro-game/v1` |
+| `Notification_Service` | BE (Go) | Thông báo (chưa có nghiệp vụ) | `api-plexo.thanhldt.site/notification/v1` |
 | `Plexo_UI` | FE (Next.js) | Ứng dụng chính: đăng nhập, đăng ký, danh sách ứng dụng mở rộng | `plexo.thanhldt.site/` |
 | `Caro_Game_UI` | FE (Next.js) | Giao diện game Caro | `plexo.thanhldt.site/games/caro` |
 
 ```
-              plexo.thanhldt.site (cùng origin)                     api.plexo.thanhldt.site
+              plexo.thanhldt.site (cùng origin)                     api-plexo.thanhldt.site
                 ┌───────────────────────────────────────┐      ┌─────────────────────────────────────────────┐
  Người dùng ──▶ │ Traefik                               │      │ Traefik                                     │
                 │  /games/caro/* ──▶ Caro_Game_UI :3000 │      │  /admin/*        ──▶ Admin_Service        :8000 │
                 │  /*            ──▶ Plexo_UI     :3000 │      │  /caro-game/*    ──▶ Caro_Game_Service    :8000 │
                 └───────────────────────────────────────┘      │  /notification/* ──▶ Notification_Service :8000 │
                                                                └─────────────────────────────────────────────┘
-       Cookie plexo_session (httpOnly, SameSite=Lax, Domain=plexo.thanhldt.site) gửi kèm tới cả FE lẫn API (REST + WebSocket)
+       Cookie plexo_session (httpOnly, SameSite=Lax, Domain=thanhldt.site) gửi kèm tới cả FE lẫn API (REST + WebSocket)
 
    Caro_Game_Service ──(network nội bộ, Bearer token của User)──▶ Admin_Service: verify, lấy thông tin User
    Admin_Service     ──▶ Postgres (plexo_admin)     + Redis (prefix admin:)
@@ -34,31 +34,31 @@ Tài liệu kiến trúc tổng thể của hệ sinh thái Plexo (cập nhật 
 |---|---|---|
 | Plexo_UI | `plexo.thanhldt.site/` | `http://localhost:3000` |
 | Caro_Game_UI | `plexo.thanhldt.site/games/caro` | `http://localhost:3001/games/caro`, nên mở qua `localhost:3000/games/caro` (Plexo_UI chuyển tiếp bằng Next.js `rewrites`) để cùng origin như production |
-| Notification_Service | `api.plexo.thanhldt.site/notification` | `http://localhost:8001/notification` |
-| Admin_Service | `api.plexo.thanhldt.site/admin` | `http://localhost:8002/admin` |
-| Caro_Game_Service | `api.plexo.thanhldt.site/caro-game` | `http://localhost:8003/caro-game` |
+| Notification_Service | `api-plexo.thanhldt.site/notification` | `http://localhost:8001/notification` |
+| Admin_Service | `api-plexo.thanhldt.site/admin` | `http://localhost:8002/admin` |
+| Caro_Game_Service | `api-plexo.thanhldt.site/caro-game` | `http://localhost:8003/caro-game` |
 
 - BE: API nghiệp vụ dưới `/<service>/v1/...`; `/<service>/health`, `/<service>/docs` (OpenAPI tự sinh), `/<service>/openapi.json` không có version.
 - FE: mọi ứng dụng cùng origin; ứng dụng chính ở root, game ở `/games/<game-name>` (Next.js `basePath`). Chuyển giữa các ứng dụng FE bằng điều hướng thường (thẻ `<a>`), không dùng router nội bộ.
 
 ## 3. Môi trường và triển khai
 
-Domain `thanhldt.site` dùng chung cho mọi dự án cá nhân: mỗi app / môi trường một cặp host `<app>[-<env>].thanhldt.site` (FE) và `api.<app>[-<env>].thanhldt.site` (BE). Server không có IP công khai: traffic vào qua **Cloudflare Tunnel** (HTTPS do Cloudflare).
+Domain `thanhldt.site` dùng chung cho mọi dự án cá nhân: mỗi app / môi trường một cặp host `<app>[-<env>].thanhldt.site` (FE) và `api-<app>[-<env>].thanhldt.site` (BE) — luôn 1 cấp vì chứng chỉ miễn phí (Universal SSL) của Cloudflare chỉ phủ `*.thanhldt.site`. Server không có IP công khai: traffic vào qua **Cloudflare Tunnel** (HTTPS do Cloudflare).
 
 ```
  Người dùng ──HTTPS──▶ Cloudflare ──Tunnel plexo-<env>──▶ cloudflared ──▶ Traefik ──▶ container của stack
 ```
 
 - Mỗi môi trường là một **stack** (`STACK_NAME=<app>-<env>`) = một bản clone repo `Plexo` trên server với `.env` riêng: Postgres, Redis, Traefik, cloudflared và các service riêng. Traefik không mở port, chỉ nhận container có label `plexo.stack=<STACK_NAME>`; mọi tên container / network / router có tiền tố stack.
-- Cookie phiên có domain = host FE của môi trường, nên phiên prod và dev không lẫn nhau (mỗi môi trường một Redis, token của môi trường này bị môi trường kia từ chối).
+- Cookie phiên do API đặt và phải được gửi tới cả FE lẫn API; hai host khác nhánh subdomain nên cookie có `Domain=thanhldt.site`. Phiên prod và dev không lẫn nhau nhờ **tên cookie riêng** (`plexo_session` / `plexo_dev_session`); token của môi trường này cũng bị môi trường kia từ chối (mỗi môi trường một Redis).
 
-| | prod (`plexo-prod`, `/srv/app-prod/plexo`) | dev (`plexo-dev`, `/srv/app-dev/plexo`) |
+| | prod (`plexo-prod`, `/srv/plexo/prod`) | dev (`plexo-dev`, `/srv/plexo/dev`) |
 |---|---|---|
 | Nguồn | Tag `v*` tạo từ `main` | Nhánh `develop` |
 | Image | `:vX.Y.Z`, `:latest`, `:<sha>` | `:develop-latest`, `:develop-<sha>` |
 | Triển khai | Thủ công trên server (`docker compose pull && up -d`) | Tự động: job CI trên self-hosted runner `homelab-server-01` |
 
-Hướng dẫn thiết lập (Cloudflare, GitHub organization `thanhldt-plexo`, server) và quy trình phát hành: `README.md`.
+Hướng dẫn thiết lập (Cloudflare, GitHub, server) và quy trình phát hành: `README.md`.
 
 ## 4. Xác thực và đăng nhập liên ứng dụng
 
@@ -107,7 +107,7 @@ Mỗi môi trường (stack) một instance Postgres và một instance Redis, d
 
 ## 6. Realtime (Caro)
 
-- WebSocket `wss://api.plexo.thanhldt.site/caro-game/v1/ws`; một kết nối mỗi tab trình duyệt.
+- WebSocket `wss://api-plexo.thanhldt.site/caro-game/v1/ws`; một kết nối mỗi tab trình duyệt.
 - Message JSON `{type, id, payload}` / `{type, reply_to, payload}`; chơi với bot và chơi online dùng chung một engine và một giao thức. Danh sách message: README của `Caro_Game_Service`.
 - Client tự kết nối lại (1s → 10s) rồi đồng bộ (`match.sync`); đồng hồ lượt chạy phía server.
 

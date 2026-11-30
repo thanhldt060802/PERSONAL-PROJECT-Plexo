@@ -26,8 +26,8 @@
         "db": 0
     },
     "auth": {
-        "cookie_name": "plexo_session",
-        "cookie_domain": "plexo-dev.thanhldt.site",
+        "cookie_name": "plexo_dev_session",
+        "cookie_domain": "thanhldt.site",
         "cookie_secure": true,
         "session_idle_ttl": "168h",
         "session_max_age": "720h",
