@@ -10,3 +10,5 @@ infrastructure/redis/users.acl
 service/.env
 service/*/config/config.json
 service/*/tmp
+
+ui/.env

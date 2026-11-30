@@ -46,7 +46,7 @@ services:
     networks:
       - stack
 
-  # Reverse proxy của stack: định tuyến theo Host / path tới các service (labels trong service/docker-compose.yaml).
+  # Reverse proxy của stack: định tuyến theo Host / path tới các service (labels trong service/ và ui/docker-compose.yaml).
   # Không mở port ra ngoài — chỉ Cloudflare Tunnel gọi vào qua network của stack.
   traefik:
     image: traefik:v3

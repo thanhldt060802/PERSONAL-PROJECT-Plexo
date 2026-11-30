@@ -2,7 +2,7 @@
 
 Hệ sinh thái ứng dụng cá nhân: một ứng dụng chính (mạng xã hội — đang lên kế hoạch) và các ứng dụng mở rộng (game…), dùng chung tài khoản và đăng nhập.
 
-Repo này chứa tài liệu chung (kiến trúc, hướng dẫn chạy) và cấu hình hạ tầng / deploy (`infrastructure/`, `service/`). Repo này public ở tài khoản cá nhân; 5 repo source code private trong GitHub organization **`thanhldt-plexo`**.
+Repo này chứa tài liệu chung (kiến trúc, hướng dẫn chạy) và cấu hình hạ tầng / deploy: `infrastructure/` (Postgres, Redis, Traefik, Cloudflare Tunnel), `service/` (các service BE), `ui/` (các ứng dụng FE). Repo này public ở tài khoản cá nhân; 5 repo source code private trong GitHub organization **`thanhldt-plexo`**.
 
 ## Repository
 
@@ -164,8 +164,9 @@ Script hỏi token của tunnel (`plexo-dev` / `plexo-prod`, không hiện khi g
 | `infrastructure/.env` | `STACK_NAME`, port Postgres / Redis, mật khẩu `postgres`, `CLOUDFLARE_TUNNEL_TOKEN` |
 | `infrastructure/postgres/init/01-create-databases.sql` | Mật khẩu user Postgres `admin`, `caro_game` |
 | `infrastructure/redis/users.acl` | Mật khẩu ACL Redis `admin`, `caro` |
-| `service/.env` | `STACK_NAME`, `IMAGE_TAG`, `WEB_DOMAIN`, `API_DOMAIN`, `SESSION_COOKIE_NAME` |
+| `service/.env` | `STACK_NAME`, `IMAGE_TAG`, `API_DOMAIN` |
 | `service/<service>/config/config.json` | Từ `config.json.<env>.example`, mật khẩu khớp các file trên, `admin_api_key`, mật khẩu tài khoản dev |
+| `ui/.env` | `STACK_NAME`, `IMAGE_TAG`, `WEB_DOMAIN`, `SESSION_COOKIE_NAME` |
 
 Giá trị theo môi trường:
 
@@ -188,7 +189,7 @@ Giá trị theo môi trường:
 cd infrastructure && docker compose --profile server up -d
 ```
 
-Tunnel trên Cloudflare chuyển sang **Healthy**. Service do CI deploy: stack dev tự cập nhật sau mỗi push `develop`; stack prod chạy `docker compose pull && docker compose up -d` trong `service/` sau khi đã có tag version (xem *Phát hành*).
+Tunnel trên Cloudflare chuyển sang **Healthy**. Service do CI deploy: stack dev tự cập nhật sau mỗi push `develop`; stack prod chạy `docker compose pull && docker compose up -d` trong `service/` rồi `ui/` sau khi đã có tag version (xem *Phát hành*).
 
 ## Phát hành
 
@@ -202,18 +203,21 @@ Tunnel trên Cloudflare chuyển sang **Healthy**. Service do CI deploy: stack d
    ```
 
    CI build image `:v1.0.2`, `:latest`, `:<sha>` với cấu hình prod; Telegram báo image sẵn sàng.
-4. Trên server prod (`IMAGE_TAG=latest`, hoặc ghim `v1.0.2` trong `service/.env`):
+4. Trên server prod (`IMAGE_TAG=latest`, hoặc ghim `v1.0.2` trong `service/.env` / `ui/.env`), BE trước rồi FE:
 
    ```bash
-   cd /srv/plexo/prod/service
-   docker compose pull && docker compose up -d
+   cd /srv/plexo/prod/service && docker compose pull && docker compose up -d
+   cd /srv/plexo/prod/ui && docker compose pull && docker compose up -d
    ```
 
-**Rollback**: đặt `IMAGE_TAG` trong `service/.env` về phiên bản trước (ví dụ `v1.0.1`, hoặc `develop-<sha>` ở dev) rồi `docker compose pull && docker compose up -d`.
+   Chỉ phát hành một repo: `docker compose pull <service> && docker compose up -d <service>` trong thư mục tương ứng.
+
+**Rollback**: đặt `IMAGE_TAG` trong `service/.env` / `ui/.env` về phiên bản trước (ví dụ `v1.0.1`, hoặc `develop-<sha>` ở dev) rồi `docker compose pull && docker compose up -d`.
 
 ## Vận hành
 
-- Log: `docker compose logs -f <service>` (trong `service/`); file log trong `service/<service>/tmp/`.
+- Ba compose project mỗi stack: `infrastructure/` (`<STACK_NAME>-infrastructure`), `service/` (`<STACK_NAME>-service`, BE), `ui/` (`<STACK_NAME>-ui`, FE) — cùng network `<STACK_NAME>`; chạy theo thứ tự infrastructure → service → ui.
+- Log: `docker compose logs -f <tên>` trong `service/` hoặc `ui/`; file log BE trong `service/<service>/tmp/`.
 - Dừng / gỡ hạ tầng của stack phải kèm profile: `docker compose --profile server down` (thiếu profile thì Traefik / cloudflared không bị gỡ).
 - Dữ liệu Postgres / Redis của stack nằm trong `infrastructure/postgres/data`, `infrastructure/redis/data` của bản clone đó.
 - Cập nhật cấu hình compose: `git pull` trong bản clone rồi `docker compose up -d` lại.

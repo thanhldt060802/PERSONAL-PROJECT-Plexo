@@ -6,7 +6,7 @@ Tài liệu kiến trúc tổng thể của hệ sinh thái Plexo (cập nhật 
 
 | Repository | Loại | Trách nhiệm | Route |
 |---|---|---|---|
-| `Plexo` | Tài liệu / DevOps | Tài liệu chung, docker-compose hạ tầng (`infrastructure/`) và deploy (`service/`) | — |
+| `Plexo` | Tài liệu / DevOps | Tài liệu chung, docker-compose hạ tầng (`infrastructure/`) và deploy: BE (`service/`), FE (`ui/`) | — |
 | `Admin_Service` | BE (Go) | Nguồn sự thật duy nhất về User; đăng ký / đăng nhập / đăng xuất / verify; danh sách ứng dụng mở rộng | `api-plexo.thanhldt.site/admin/v1` |
 | `Caro_Game_Service` | BE (Go) | Game Caro: tham chiếu User, engine trận đấu, bot, hàng chờ / phòng, WebSocket, lịch sử, thống kê | `api-plexo.thanhldt.site/caro-game/v1` |
 | `Notification_Service` | BE (Go) | Thông báo (chưa có nghiệp vụ) | `api-plexo.thanhldt.site/notification/v1` |

@@ -1,15 +1,13 @@
-# Các service / ứng dụng của MỘT môi trường Plexo (cùng STACK_NAME với infrastructure/, chạy sau infrastructure).
+# Các service BE của MỘT môi trường Plexo (cùng STACK_NAME với infrastructure/, chạy sau infrastructure).
+# Ứng dụng FE nằm ở ui/docker-compose.yaml.
 #
 #   BE  → https://${API_DOMAIN}/<service>/...   (port 8000 trong container)
-#   FE  → https://${WEB_DOMAIN}/...             (port 3000 trong container; game ở /games/<game-name>)
 #
 # Label `plexo.stack` để Traefik của đúng stack nhận container; tên router có STACK_NAME để không trùng.
 # CI deploy từng service: docker compose pull <service> && docker compose up -d <service>
 name: ${STACK_NAME}-service
 
 services:
-  # ───────────────────────────── BE ─────────────────────────────
-
   notification_service:
     image: ${DOCKERHUB_USERNAME}/personal-project-plexo-notification_service:${IMAGE_TAG}
     container_name: ${STACK_NAME}-notification_service
@@ -55,44 +53,6 @@ services:
       - "traefik.http.routers.${STACK_NAME}-caro-game.rule=Host(`${API_DOMAIN}`) && PathPrefix(`/caro-game`)"
       - "traefik.http.routers.${STACK_NAME}-caro-game.entrypoints=web"
       - "traefik.http.services.${STACK_NAME}-caro-game.loadbalancer.server.port=8000"
-    networks:
-      - stack
-
-  # ───────────────────────────── FE ─────────────────────────────
-  # NEXT_PUBLIC_* đã gắn vào image lúc build (CI, theo GitHub Environment); ở đây chỉ có biến đọc lúc chạy.
-
-  plexo_ui:
-    image: ${DOCKERHUB_USERNAME}/personal-project-plexo-plexo_ui:${IMAGE_TAG}
-    container_name: ${STACK_NAME}-plexo_ui
-    restart: unless-stopped
-    environment:
-      - ADMIN_API_INTERNAL_URL=http://admin_service:8000/admin/v1
-      - SESSION_COOKIE_NAME=${SESSION_COOKIE_NAME}
-    labels:
-      - "plexo.stack=${STACK_NAME}"
-      - "traefik.enable=true"
-      # Ứng dụng chính ở root của domain FE (ưu tiên thấp hơn các ứng dụng mở rộng)
-      - "traefik.http.routers.${STACK_NAME}-plexo-ui.rule=Host(`${WEB_DOMAIN}`)"
-      - "traefik.http.routers.${STACK_NAME}-plexo-ui.priority=1"
-      - "traefik.http.routers.${STACK_NAME}-plexo-ui.entrypoints=web"
-      - "traefik.http.services.${STACK_NAME}-plexo-ui.loadbalancer.server.port=3000"
-    networks:
-      - stack
-
-  caro_game_ui:
-    image: ${DOCKERHUB_USERNAME}/personal-project-plexo-caro_game_ui:${IMAGE_TAG}
-    container_name: ${STACK_NAME}-caro_game_ui
-    restart: unless-stopped
-    environment:
-      - CARO_GAME_API_INTERNAL_URL=http://caro_game_service:8000/caro-game/v1
-      - SESSION_COOKIE_NAME=${SESSION_COOKIE_NAME}
-    labels:
-      - "plexo.stack=${STACK_NAME}"
-      - "traefik.enable=true"
-      - "traefik.http.routers.${STACK_NAME}-caro-game-ui.rule=Host(`${WEB_DOMAIN}`) && PathPrefix(`/games/caro`)"
-      - "traefik.http.routers.${STACK_NAME}-caro-game-ui.priority=10"
-      - "traefik.http.routers.${STACK_NAME}-caro-game-ui.entrypoints=web"
-      - "traefik.http.services.${STACK_NAME}-caro-game-ui.loadbalancer.server.port=3000"
     networks:
       - stack
 
