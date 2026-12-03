@@ -16,12 +16,17 @@
         "file": "/app/tmp/console.log"
     },
     "database": {
-        "dsn": "postgres://admin:change-me@postgres:5432/plexo_admin?sslmode=disable",
+        "host": "postgres",
+        "port": 5432,
+        "username": "user_plexo_admin",
+        "password": "change-me",
+        "name": "plexo_admin",
+        "ssl_mode": "disable",
         "auto_migrate": true
     },
     "redis": {
         "addr": "redis:6379",
-        "username": "admin",
+        "username": "user_plexo",
         "password": "change-me",
         "db": 0
     },

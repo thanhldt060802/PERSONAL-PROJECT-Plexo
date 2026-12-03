@@ -1,6 +1,6 @@
 # Hạ tầng của MỘT môi trường Plexo ("stack"): Postgres, Redis, Traefik, Cloudflare Tunnel.
 #
-# Mỗi môi trường là một bản clone repo riêng trên server (ví dụ /srv/plexo-prod, /srv/plexo-dev) với `.env`
+# Mỗi môi trường là một bản clone repo riêng trên server (/srv/plexo/prod, /srv/plexo/dev) với `.env`
 # riêng. Mọi tên (compose project, container, network) theo STACK_NAME = <app>-<env> nên không đụng
 # môi trường khác hay app khác trên cùng server; dữ liệu Postgres / Redis nằm trong thư mục của bản clone.
 #
@@ -21,9 +21,8 @@ services:
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
       - TZ=Asia/Ho_Chi_Minh
     volumes:
+      # User + database của từng service do scripts/setup-stack.sh tạo (đọc khối "database" của config.json)
       - ./postgres/data:/var/lib/postgresql
-      # Tạo database + user riêng cho từng service khi khởi tạo lần đầu (file *.sql, không commit)
-      - ./postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
       interval: 10s
@@ -38,7 +37,8 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:${REDIS_PORT}:6379"
-    # AOF để restart không mất phiên đăng nhập / trận đang chơi; ACL user riêng cho từng service
+    # AOF để restart không mất phiên đăng nhập / trận đang chơi. users.acl do scripts/setup-stack.sh tạo
+    # (ACL user lấy từ khối "redis" của config.json, mặc định một user dùng chung cho cả stack)
     command: ["redis-server", "--appendonly", "yes", "--aclfile", "/usr/local/etc/redis/users.acl"]
     volumes:
       - ./redis/data:/data

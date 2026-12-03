@@ -1,14 +1,24 @@
+# Repository source code clone vào src/ (mỗi repo một git riêng)
+src/
+
 # Chỉ commit file mẫu (*.example); file thật chứa mật khẩu / token và dữ liệu không commit.
 infrastructure/.env
 infrastructure/.env.bak*
 infrastructure/traefik
 infrastructure/postgres/data
-infrastructure/postgres/init/*.sql
+infrastructure/postgres/init
 infrastructure/redis/data
 infrastructure/redis/users.acl
+infrastructure/redis/users.acl.bak*
 
 service/.env
 service/*/config/config.json
 service/*/tmp
 
 ui/.env
+
+# Secret do scripts/setup-stack.sh sinh và lưu lại
+scripts/.secrets
+
+# Cấu hình Claude Code riêng từng máy
+.claude/settings.local.json
